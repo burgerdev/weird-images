@@ -50,3 +50,11 @@ reused-layer: assets/busybox
 	crane append -b $(repo)/reused-layer/b:latest -f images/reused-layer/empty.tar.gz -t $(repo)/reused-layer/b:latest
 	crane append -b $(repo)/reused-layer/b:latest -f images/reused-layer/busybox.tar.gz -t $(repo)/reused-layer/b:latest
 
+leading-dot: assets/busybox
+	rm -rf -- $(images)/leading-dot
+	umoci init --layout $(images)/leading-dot
+	umoci new --image $(images)/leading-dot:latest
+	skopeo copy --dest-tls-verify=false oci:$(images)/leading-dot:latest docker://$(repo)/leading-dot:latest
+	tar -czf $(images)/leading-dot/busybox.tar.gz -C assets busybox --transform 's|^|./bin/|'
+	crane append -b $(repo)/leading-dot:latest -f images/leading-dot/busybox.tar.gz -t $(repo)/leading-dot:latest
+
