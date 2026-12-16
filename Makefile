@@ -1,5 +1,5 @@
 
-.PHONY: all noenv deleted-passwd zstd
+.PHONY: all noenv deleted-passwd zstd stargz
 
 # Usage: /usr/bin/env repo=ghcr.io/burgerdev/weird-images make -e 
 repo=
@@ -58,3 +58,16 @@ leading-dot: assets/busybox
 	tar -czf $(images)/leading-dot/busybox.tar.gz -C assets busybox --transform 's|^|./bin/|'
 	crane append -b $(repo)/leading-dot:latest -f images/leading-dot/busybox.tar.gz -t $(repo)/leading-dot:latest
 
+
+stargz: assets/busybox
+	rm -rf -- $(images)/stargz
+	umoci init --layout $(images)/stargz
+	umoci new --image $(images)/stargz:latest
+	skopeo copy --dest-tls-verify=false oci:$(images)/stargz:latest docker://$(repo)/stargz:latest
+	mkdir -p $(images)/stargz/root/bin
+	cp assets/busybox $(images)/stargz/root/bin/busybox
+	# The head call removes the end-of-archive marker.
+	tar -cf - --blocking-factor=1 -C $(images)/stargz/root bin/busybox | head -c -1024 | gzip -n > $(images)/stargz/layer.tar.gz
+	for applet in sh sleep; do ln -sf busybox $(images)/stargz/root/bin/$$applet; done
+	tar -cf - --blocking-factor=1 -C $(images)/stargz/root bin/sh bin/sleep | gzip -n >> $(images)/stargz/layer.tar.gz
+	crane append -b $(repo)/stargz:latest -f $(images)/stargz/layer.tar.gz -t $(repo)/stargz:latest
