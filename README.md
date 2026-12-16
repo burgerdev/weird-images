@@ -36,3 +36,11 @@ This might help surface caching errors.
 * `ghcr.io/burgerdev/weird-images/zstd:latest`
 
 This image contains a `zstd` layer, which is not very common with images in the wild.
+
+## stargz
+
+* `ghcr.io/burgerdev/weird-images/stargz:latest`
+
+This image has a single layer that consists of two concatenated gzip blobs, similar to what stargz produces.
+The first blob contains `/bin/busybox`, the second one contains a few symlinks to it.
+YOu can test whether this image works by setting the command to `["/bin/sh", "-c", "sleep inf"]`.
